@@ -22,7 +22,6 @@ BUILD_OPTIONS ?=
 API_PORT ?= 8000-9999
 
 ELLA_CONFIG ?= /ella/ella-testdata/testdata/example_config.yml
-ANNOTATION_SERVICE_URL ?= http://172.17.0.1:6000
 ATTACHMENT_STORAGE ?= /ella/ella-testdata/testdata/attachments
 TESTSET ?=
 HYPOTHESIS_PROFILE ?= 'default'
@@ -53,7 +52,6 @@ override MOUNT_TESTLOG_DIRS = -v ${CURDIR}/errorShots:/ella/errorShots -v ${CURD
 
 override SHARED_OPTS = ${ENABLED_FEATURES} \
 	${TERM_OPTS} \
-	-e ANNOTATION_SERVICE_URL=${ANNOTATION_SERVICE_URL} \
 	-e ATTACHMENT_STORAGE=${ATTACHMENT_STORAGE} \
 	-e DB_URL=postgresql:///postgres \
 	-e ELLA_CONFIG=${ELLA_CONFIG} \
@@ -87,7 +85,6 @@ override E2E_BASE_OPTS = ${LOCAL_USER} \
 	${MOUNT_TESTDATA} \
 	${SHARED_OPTS} \
 	-d \
-	-e ANNOTATION_SERVICE_URL=http://localhost:6000
 
 override E2E_OPTS = ${E2E_BASE_OPTS} \
 	${MOUNT_TESTLOG_DIRS} \

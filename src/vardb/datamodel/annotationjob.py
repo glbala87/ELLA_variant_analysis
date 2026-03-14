@@ -1,6 +1,6 @@
 import datetime
 import pytz
-from sqlalchemy import Column, Integer, String, DateTime, Enum, ForeignKeyConstraint
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Enum, ForeignKeyConstraint
 from sqlalchemy import ForeignKey
 from sqlalchemy.schema import CheckConstraint
 from sqlalchemy.orm import relationship
@@ -58,7 +58,16 @@ class AnnotationJob(Base):
     genepanel_version = Column(String)
     genepanel = relationship("Genepanel", uselist=False)
 
+    batch_id = Column(String, ForeignKey("annotationbatch.batch_id"), nullable=True, index=True)
+    batch = relationship("AnnotationBatch", uselist=False, foreign_keys=[batch_id])
+
+    retry_count = Column(Integer, default=0, nullable=False, server_default="0")
+    max_retries = Column(Integer, default=3, nullable=False, server_default="3")
+    dead_letter = Column(Boolean, default=False, nullable=False, server_default="false")
+
     properties = Column(JSONMutableDict.as_mutable(JSONB))
+
+    variant_hash = Column(String(64), nullable=True, index=True)
 
     __table_args__ = (
         ForeignKeyConstraint(

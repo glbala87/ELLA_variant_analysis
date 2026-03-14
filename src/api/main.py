@@ -9,7 +9,9 @@ from flask_restful import Api
 from pydantic.json import pydantic_encoder
 
 from api import DEVELOPMENT_MODE, app, db
+from anno import restart_active_tasks
 from api.schemas.pydantic.v1 import BaseModel
+from api.ratelimit import rate_limiter
 from api.util.util import log_request, populate_g_logging, populate_g_user
 from api.v1 import ApiV1
 
@@ -41,6 +43,36 @@ def populate_request():
         populate_g_user()
 
 
+@app.before_request
+def apply_rate_limiting():
+    """Apply rate limiting to API requests."""
+    if not request.path or not request.path.startswith("/api/"):
+        return None
+
+    # Determine identifier and rate override
+    rate_override = None
+    if hasattr(g, "user") and g.user is not None:
+        identifier = "user:{}".format(g.user.id)
+        if hasattr(g, "api_key_rate_limit") and g.api_key_rate_limit is not None:
+            rate_override = g.api_key_rate_limit
+    else:
+        identifier = "ip:{}".format(request.remote_addr)
+
+    allowed, headers = rate_limiter.check(identifier, rate_override=rate_override)
+
+    if not allowed:
+        response = Response(
+            json.dumps({"error": "Rate limit exceeded", "status": 429}),
+            status=429,
+            mimetype="application/json",
+        )
+        response.headers.update(headers)
+        return response
+
+    # Store headers to attach in after_request
+    g.rate_limit_headers = headers
+
+
 @app.after_request
 def after_request(response: Response):
     if request.path and request.path.split("/")[1] not in VALID_STATIC_FILES:
@@ -51,6 +83,10 @@ def after_request(response: Response):
             log.exception("Something went wrong when commiting resourcelog entry")
             db.session.rollback()
 
+    # Attach rate limit headers to API responses
+    if hasattr(g, "rate_limit_headers") and g.rate_limit_headers:
+        response.headers.update(g.rate_limit_headers)
+
     # Allow a different front-end running on port 3000 to make requests to the API while developing.
     is_dev = os.getenv(KEYWORD_DEVELOPER_MODE, "").lower() == "true"
     if is_dev:
@@ -58,7 +94,7 @@ def after_request(response: Response):
             "SITE_URL", "http://localhost:3000"
         )
         response.headers["Access-Control-Allow-Credentials"] = "true"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Pragma"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Pragma, Authorization"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PATCH, DELETE"
 
     return response
@@ -123,6 +159,9 @@ def output_json(data, code: int, headers: Dict[str, Any] = None):
 
 # Setup resources for v1
 ApiV1(app, api).setup_api()
+
+# Restart any active annotation tasks from previous run
+restart_active_tasks()
 
 app.add_url_rule("/", "index", serve_static)
 app.add_url_rule("/<path:path>", "index_redirect", serve_static)

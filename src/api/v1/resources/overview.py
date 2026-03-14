@@ -25,7 +25,7 @@ from datalayer.workflowcategorization import (
 )
 from pydantic import ValidationError
 from sqlalchemy import and_, func, tuple_
-from sqlalchemy.orm import Session, defer, joinedload
+from sqlalchemy.orm import Session, defer, joinedload, subqueryload
 from vardb.datamodel import allele, gene, genotype, sample, user, workflow
 
 
@@ -55,6 +55,10 @@ def load_alleles(session: Session, allele_id_genepanel: List[AlleleIDGenePanel])
     all_allele_ids = [a.allele_id for a in allele_id_genepanel]
     alleles_by_id: Dict[int, allele.Allele] = dict(
         session.query(allele.Allele.id, allele.Allele)
+        .options(
+            subqueryload(allele.Allele.assessments),
+            subqueryload(allele.Allele.genotypes),
+        )
         .filter(allele.Allele.id.in_(all_allele_ids))
         .all()
     )
@@ -158,7 +162,11 @@ def load_analyses(session: Session, analysis_ids, user: user.User, keep_input_or
 
     analyses: Query[sample.Analysis] = (
         session.query(sample.Analysis)
-        .options(joinedload(sample.Analysis.interpretations).defer("state").defer("user_state"))
+        .options(
+            joinedload(sample.Analysis.interpretations).defer("state").defer("user_state"),
+            subqueryload(sample.Analysis.samples),
+            joinedload(sample.Analysis.genepanel),
+        )
         .filter(sample.Analysis.id.in_(user_analysis_ids), sample.Analysis.id.in_(analysis_ids))
     )
 
@@ -321,12 +329,21 @@ class OverviewAlleleResource(LogRequestResource):
     @authenticate()
     @validate_output(OverviewAlleleResponse)
     def get(self, session: Session, user: user.User):
+        from flask import request
+
+        page = int(request.args.get('page', 1))
+        per_page = min(int(request.args.get('per_page', 100)), 500)  # Cap at 500
+
         categorized_allele_ids = get_categorized_alleles(session, user=user)
 
         result: Dict[str, Any] = dict()
         for key, allele_ids in categorized_allele_ids.items():
+            # Apply pagination per category
+            start = (page - 1) * per_page
+            end = start + per_page
+            paginated_ids = allele_ids[start:end] if isinstance(allele_ids, list) else list(allele_ids)[start:end]
             allele_id_genepanels = get_alleleinterpretation_allele_ids_genepanel(
-                session, allele_ids
+                session, paginated_ids
             )
             result[key] = load_alleles(session, allele_id_genepanels)
 
@@ -381,11 +398,21 @@ class OverviewAnalysisResource(LogRequestResource):
     @authenticate()
     @validate_output(OverviewAnalysisResponse)
     def get(self, session: Session, user: user.User):
+        from flask import request
+
+        page = int(request.args.get('page', 1))
+        per_page = min(int(request.args.get('per_page', 100)), 500)  # Cap at 500
+
         categorized_analysis_ids = get_categorized_analyses(session, user=user)
 
         result = {}
         for key, analysis_ids in categorized_analysis_ids.items():
-            result[key] = load_analyses(session, analysis_ids, user)
+            # Apply pagination per category
+            total = len(analysis_ids)
+            start = (page - 1) * per_page
+            end = start + per_page
+            paginated_ids = analysis_ids[start:end] if isinstance(analysis_ids, list) else list(analysis_ids)[start:end]
+            result[key] = load_analyses(session, paginated_ids, user)
 
         return result
 

@@ -3,6 +3,7 @@ from collections import defaultdict
 from typing import Dict, List
 
 from sqlalchemy import and_, or_, text
+from sqlalchemy.orm import joinedload, subqueryload
 
 from api.config import config
 
@@ -740,7 +741,15 @@ class AlleleDataLoader(object):
             )
             if assessment_filters:
                 allele_assessments = (
-                    self.session.query(AlleleAssessment).filter(*assessment_filters).all()
+                    self.session.query(AlleleAssessment)
+                    .options(
+                        joinedload(AlleleAssessment.user),
+                        joinedload(AlleleAssessment.usergroup),
+                        subqueryload(AlleleAssessment.referenceassessments),
+                        subqueryload(AlleleAssessment.attachments),
+                    )
+                    .filter(*assessment_filters)
+                    .all()
                 )
 
         reference_assessments = list()
@@ -750,7 +759,13 @@ class AlleleDataLoader(object):
             )
             if reference_filters:
                 reference_assessments = (
-                    self.session.query(ReferenceAssessment).filter(*reference_filters).all()
+                    self.session.query(ReferenceAssessment)
+                    .options(
+                        joinedload(ReferenceAssessment.user),
+                        joinedload(ReferenceAssessment.reference),
+                    )
+                    .filter(*reference_filters)
+                    .all()
                 )
 
         allele_reports = list()

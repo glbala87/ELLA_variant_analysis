@@ -18,7 +18,6 @@ from pydantic import Field
 class AppConfig(BaseModel):
     links_to_clipboard: bool
     non_production_warning: Optional[str]
-    annotation_service: str
     attachment_storage: Optional[str]
     max_upload_size: int
     feature_flags: Optional[Dict[str, bool]] = None

@@ -39,7 +39,13 @@ module.exports = (env, argv) => {
         entry: {
             app: './src/webui/src/js/index.js'
         },
-        performance: { hints: false }, // Disable asset size warning
+        performance: production
+            ? {
+                  hints: 'warning',
+                  maxEntrypointSize: 512000, // 500 KB
+                  maxAssetSize: 256000, // 250 KB
+              }
+            : { hints: false },
         output: {
             path: path.resolve(__dirname, 'src/webui/build/'),
             filename: '[name].js'

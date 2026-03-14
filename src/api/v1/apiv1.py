@@ -58,6 +58,10 @@ class ApiV1(object):
 
         self._add_resource(r.acmg.ACMGClassificationResource, "/api/v1/acmg/classifications/")
 
+        self._add_resource(r.acmg_suggest.ACMGSuggestResource, "/api/v1/acmg/suggest/")
+
+        self._add_resource(r.acmg_suggest.ACMGBulkSuggestResource, "/api/v1/acmg/suggest/bulk/")
+
         # ---------------------------------------------------------------------------------------------------------
         # Entities
         # ---------------------------------------------------------------------------------------------------------
@@ -163,6 +167,26 @@ class ApiV1(object):
         )
 
         self._add_resource(r.annotationjob.ImportSamples, "/api/v1/import/service/samples/")
+
+        self._add_resource(
+            r.annotationjob.AnnotationJobDeadLetter, "/api/v1/import/service/jobs/dead-letter/"
+        )
+
+        self._add_resource(
+            r.annotationjob.AnnotationJobRetry, "/api/v1/import/service/jobs/<int:id>/retry/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Batch
+        # ---------------------------------------------------------------------------------------------------------
+        self._add_resource(
+            r.batch.BatchListResource, "/api/v1/import/service/batches/"
+        )
+
+        self._add_resource(
+            r.batch.BatchStatusResource,
+            "/api/v1/import/service/batches/<string:batch_id>/",
+        )
 
         # ---------------------------------------------------------------------------------------------------------
         # Workflow variant
@@ -370,6 +394,19 @@ class ApiV1(object):
         self._add_resource(r.user.CurrentUser, "/api/v1/users/currentuser/")
 
         # ---------------------------------------------------------------------------------------------------------
+        # API Keys
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.apikeys.ApiKeyListResource, "/api/v1/users/<int:user_id>/apikeys/"
+        )
+
+        self._add_resource(
+            r.apikeys.ApiKeyDetailResource,
+            "/api/v1/users/<int:user_id>/apikeys/<int:key_id>/",
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
         # Attachments
         # ---------------------------------------------------------------------------------------------------------
 
@@ -419,4 +456,319 @@ class ApiV1(object):
 
         self._add_resource(
             r.igvtracks.AnalysisTrack, "/api/v1/igv/tracks/analyses/<int:analysis_id>/<filename>"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Anno (integrated annotation service)
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.anno_resources.AnnoAnnotateResource, "/api/v1/anno/annotate/"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoStatusResource,
+            "/api/v1/anno/status/",
+            "/api/v1/anno/status/<int:id>",
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoConvertResource, "/api/v1/anno/convert/"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoProcessResource, "/api/v1/anno/process/<int:id>"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoCancelResource, "/api/v1/anno/cancel/<int:id>"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoDeleteResource, "/api/v1/anno/delete/<int:id>"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoDebugResource, "/api/v1/anno/debug/<int:id>"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoDiagnoseResource, "/api/v1/anno/diagnose"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoConfigResource, "/api/v1/anno/config"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoListSamplesResource, "/api/v1/anno/samples"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoAnnotateSampleResource, "/api/v1/anno/samples/annotate"
+        )
+
+        self._add_resource(
+            r.anno_resources.AnnoResetResource, "/api/v1/anno/reset"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Cache management
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.cache_resources.CacheStatsResource, "/api/v1/cache/stats/"
+        )
+
+        self._add_resource(
+            r.cache_resources.CacheClearResource, "/api/v1/cache/clear/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Webhooks
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.webhooks.WebhookListResource, "/api/v1/webhooks/"
+        )
+
+        self._add_resource(
+            r.webhooks.WebhookTestResource, "/api/v1/webhooks/test/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Metrics
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.metrics.MetricsResource, "/api/v1/metrics"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # External Database Sync
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.sync.SyncStatusResource, "/api/v1/sync/status/"
+        )
+
+        self._add_resource(
+            r.sync.SyncTriggerResource, "/api/v1/sync/trigger/<string:source>/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Server-Sent Events (SSE)
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.sse.JobStreamResource, "/api/v1/import/service/jobs/<int:id>/stream/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Conflict Detection
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.conflicts.ConflictListResource, "/api/v1/conflicts/"
+        )
+
+        self._add_resource(
+            r.conflicts.ConflictDetailResource, "/api/v1/conflicts/alleles/<int:allele_id>/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Deduplication
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.dedup.DedupCheckResource, "/api/v1/dedup/check/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Export
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.export.ExportAnalysisResource, "/api/v1/export/analyses/<int:analysis_id>/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Audit Trail & Compliance Logging
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.audit.AuditLogListResource, "/api/v1/audit/"
+        )
+
+        self._add_resource(
+            r.audit.AuditLogExportResource, "/api/v1/audit/export/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # VCF Quality Control
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.qc.VCFQualityCheckResource, "/api/v1/qc/vcf/"
+        )
+
+        self._add_resource(
+            r.qc.QCThresholdsResource, "/api/v1/qc/thresholds/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Dashboard & Analytics
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.dashboard.DashboardResource, "/api/v1/dashboard/"
+        )
+
+        self._add_resource(
+            r.dashboard.AnalystStatsResource, "/api/v1/dashboard/analysts/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Email Notifications
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.email.EmailTestResource, "/api/v1/email/test/"
+        )
+
+        self._add_resource(
+            r.email.EmailConfigResource, "/api/v1/email/config/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Variant Notes & Comments
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.variant_notes.VariantNoteListResource,
+            "/api/v1/alleles/<int:allele_id>/notes/",
+        )
+
+        self._add_resource(
+            r.variant_notes.VariantNoteResource,
+            "/api/v1/alleles/<int:allele_id>/notes/<int:note_id>/",
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Saved Filters & Search Presets
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.saved_filters.SavedFilterListResource, "/api/v1/filters/"
+        )
+
+        self._add_resource(
+            r.saved_filters.SavedFilterResource, "/api/v1/filters/<int:filter_id>/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Family Analysis (Trio/Pedigree)
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.family.FamilyAnalysisResource, "/api/v1/family/analyze/"
+        )
+
+        self._add_resource(
+            r.family.CompoundHetResource, "/api/v1/family/compound-hets/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Bulk Actions
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.bulk_actions.BulkClassifyResource, "/api/v1/bulk/classify/"
+        )
+
+        self._add_resource(
+            r.bulk_actions.BulkReviewResource, "/api/v1/bulk/review/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Annotation Version Tracking
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.annotation_versions.AnnotationVersionListResource,
+            "/api/v1/annotation-versions/",
+        )
+
+        self._add_resource(
+            r.annotation_versions.AnnotationVersionResource,
+            "/api/v1/annotation-versions/<int:job_id>/",
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Variant Sharing Network (GA4GH Beacon)
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.beacon.BeaconInfoResource, "/api/v1/beacon/"
+        )
+
+        self._add_resource(
+            r.beacon.BeaconQueryResource, "/api/v1/beacon/query"
+        )
+
+        self._add_resource(
+            r.clinvar_export.ClinVarExportResource, "/api/v1/clinvar/export/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Literature Auto-Search
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.literature.LiteratureSearchResource, "/api/v1/literature/search/"
+        )
+
+        self._add_resource(
+            r.literature.LiteratureVariantResource,
+            "/api/v1/literature/alleles/<int:allele_id>/",
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # Reference Genome Build Support (GRCh38 Liftover)
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.liftover.LiftoverResource, "/api/v1/liftover/"
+        )
+
+        self._add_resource(
+            r.liftover.LiftoverSingleResource, "/api/v1/liftover/single/"
+        )
+
+        # ---------------------------------------------------------------------------------------------------------
+        # CNV/SV Integration
+        # ---------------------------------------------------------------------------------------------------------
+
+        self._add_resource(
+            r.cnv.CNVAnnotateResource, "/api/v1/cnv/annotate/"
+        )
+
+        self._add_resource(
+            r.cnv.CNVClassifyResource, "/api/v1/cnv/classify/"
+        )
+
+        self._add_resource(
+            r.cnv.CNVOverlapResource, "/api/v1/cnv/overlap/"
+        )
+
+        self._add_resource(
+            r.cnv.CNVStatsResource, "/api/v1/cnv/stats/"
+        )
+
+        self._add_resource(
+            r.cnv.CNVBreakpointResource, "/api/v1/cnv/breakpoints/"
+        )
+
+        self._add_resource(
+            r.cnv.SVTypesResource, "/api/v1/cnv/types/"
         )

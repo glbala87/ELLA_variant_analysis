@@ -63,6 +63,9 @@ from vardb.datamodel import (  # noqa: E402
     annotation,
     annotationshadow,
     annotationjob,
+    apikey,
+    audit,
+    batch,
     broadcast,
     sample,
     assessment,
@@ -72,4 +75,8 @@ from vardb.datamodel import (  # noqa: E402
     workflow,
     log,
     jsonschema,
+    sync_log,
+    variant_note,
+    saved_filter,
+    annotation_version,
 )

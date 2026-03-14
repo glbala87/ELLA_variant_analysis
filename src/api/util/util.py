@@ -1,6 +1,7 @@
 import atexit
 import collections.abc
 import datetime
+import hashlib
 import json
 import os
 import time
@@ -468,6 +469,34 @@ def request_json(
 def populate_g_user():
     g.user = None
     g.usersession_id = None
+    g.api_key = None
+    g.api_key_rate_limit = None
+
+    # First, check for API key authentication via Authorization header
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        raw_key = auth_header[7:]  # Strip "Bearer " prefix
+        key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+
+        from vardb.datamodel.apikey import ApiKey
+
+        api_key = (
+            db.session.query(ApiKey)
+            .filter(ApiKey.key_hash == key_hash, ApiKey.active.is_(True))
+            .one_or_none()
+        )
+
+        if api_key is not None:
+            # Validate expiration
+            if api_key.date_expires is None or api_key.date_expires > datetime.datetime.now(pytz.utc):
+                api_key.date_last_used = datetime.datetime.now(pytz.utc)
+                db.session.commit()
+                g.user = api_key.user
+                g.api_key = api_key
+                g.api_key_rate_limit = api_key.rate_limit_override
+                return
+
+    # Fall back to session-based authentication via cookie
     token = request.cookies.get("AuthenticationToken")
     if token is None:
         return

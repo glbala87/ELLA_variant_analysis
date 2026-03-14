@@ -2,7 +2,6 @@ const testUiConfig = {
     app: {
         links_to_clipboard: false,
         non_production_warning: null,
-        annotation_service: 'http://172.17.0.1:6000',
         attachment_storage: '/ella/attachments/',
         max_upload_size: 52428800
     },
